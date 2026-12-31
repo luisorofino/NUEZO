@@ -1,84 +1,95 @@
-# NUEZO - Programming Language 
+# NUEZO
 
-![Status](https://img.shields.io/badge/Status-Completed-success) ![Build](https://img.shields.io/badge/Build-WASM-blue)
+A small programming language that compiles to **WebAssembly**, with its compiler written in Java. It takes ideas from C++, Java and Python.
 
-(In Spanish below)
+[En español](README.es.md) · [Language reference (PDF, in Spanish)](NUEZO.pdf)
 
-**NUEZO** is a general-purpose programming language designed and implemented as a project for the **Language Processors** course. It combines features from C++, Java, and Python to offer an intuitive and accessible syntax, compiling directly to **WebAssembly (.wasm)**.
+```
+<<FACTORIAL OF THE FIRST 10 NUMBERS>>
+
+define znum N := 10;
+
+znum fact(znum x){
+	if(x == 1){
+		return 1;
+	}
+	return (fact(x - 1) * x);
+}
+
+znum engine(){
+	for(znum i:= 1; i <= N; i+:= 1){
+		zWrite(fact(i));
+	}
+	return 0;
+}
+```
+
+Every program starts at `engine`, and comments go between `<<` and `>>`.
+
+## The language
+
+| | |
+|---|---|
+| **Basic types** | `znum` (integers), `rnum` (real numbers), `state` (`on` or `off`) |
+| **Arrays** | `znum chain (4,5) table;` with any number of dimensions |
+| **Structs** | `block`, with default values for the fields |
+| **Pointers** | `dir`, with `new`, `delete`, `&x` (address) and `_p` (value) |
+| **Control flow** | `if` / `elif` / `else`, `while`, `for`, `for each` |
+| **Functions** | Recursion, parameters by value or by reference (`&`), and `silent` for those that return nothing |
+
+## How the compiler works
+
+```
+program.txt -> lexer -> parser -> syntax tree -> binding -> type checking -> codigo.wat -> codigo.wasm
+              (JFlex)   (CUP)                                                      (wat2wasm)
+```
+
+| Step | Where |
+|---|---|
+| Lexer | `lexico.l` |
+| Grammar | `ConstructorAST.cup` |
+| Syntax tree, binding, types and code generation | `ast/`: each kind of node knows how to do its own part |
+| Runtime code added to every program | `generacion/` |
+
+All these paths are inside [`NUEZO/constructorASTCUP`](NUEZO/constructorASTCUP).
+
+## Running it
+
+You need a JDK, [CUP 0.11b](https://central.sonatype.com/artifact/com.github.vbmacher/java-cup) and `wat2wasm`, from [WABT](https://github.com/WebAssembly/wabt). The last two aren't in this repository. Inside `NUEZO/constructorASTCUP`:
+
+1. Save CUP's jar as `cup.jar`.
+2. Put `wat2wasm` in `generacion/`, for example with `ln -s "$(which wat2wasm)" generacion/wat2wasm`.
+3. Build the compiler, and then compile an example:
+
+```bash
+bash compilar.sh
+bash structs.sh
+```
+
+The other examples are `arrays`, `punteros` (pointers), `recursion` and `suma` (reads five numbers and adds them up).
+
+The result is `codigo.wasm`. To run it with Node.js, save this as `run.mjs`:
+
+```js
+import fs from 'node:fs'
+
+const input = process.argv.slice(3).map(Number)
+const runtime = {
+  print: (value) => console.log(value),
+  read: () => input.shift(),
+  exceptionHandler: (code) => { throw new Error(`NUEZO error ${code}`) },
+}
+await WebAssembly.instantiate(fs.readFileSync(process.argv[2]), { runtime })
+```
+
+```bash
+node run.mjs codigo.wasm
+```
+
+Numbers for `zRead` go after the file name. The last number printed is the one that `engine` returns. The repository includes the `codigo.wasm` of the structs example, so you can try this without building anything: it prints `10`, `35` and `0`.
 
 ## Authors
-* **Daniel Casquero** (https://github.com/DanielCP444)
-* **Luis Orofino** (https://github.com/luisorofino)
 
-## Language features
+[Daniel Casquero](https://github.com/DanielCP444) and [Luis Orofino](https://github.com/luisorofino), for the Language Processors course at Universidad Complutense de Madrid (2025).
 
-NUEZO is a typed language that includes advanced features for memory management and data structures:
-
-* **Data Types:**
-    * `znum`: Integers.
-    * `rnum`: Real numbers.
-    * `state`: Booleans (`on`/`off`).
-* **Data Structures:**
-    * `chain`: multidimensional arrays.
-    * `block`: Structs for compound data types.
-    * `dir`: Pointers and dynamic memory management (`new`, `&`, `_`).
-* **Control Flow:**
-    * Conditionals: `if`, `elif`, `else`.
-    * Loops: `while`, `for`, `for each`.
-* **Functions:** Support for functions with return values, `silent` (void) functions and recursion.
-* **Entry Point:** Main function is called `engine`.
-
-## Technologies Used
-
-* **Java**: Base language of the compiler.
-* **JFlex**: Lexical analyzer generation (`lexico.l`).
-* **CUP**: Syntax analyzer generation (`ConstructorAST.cup`).
-* **WebAssembly (WASM)**: Generated binary code format.
-
-## Compilation and Execution
-
-The project includes bash scripts to facilitate compiling and testing the examples.
-
-For more information on execution, read [this file](https://github.com/luisorofino/NUEZO/blob/main/NUEZO/constructorASTCUP/_LEER_ANTES_DE_EJECUTAR.txt)
-
-
-# NUEZO - Lenguaje de Programación
-
-![Status](https://img.shields.io/badge/Status-Completed-success) ![Build](https://img.shields.io/badge/Build-WASM-blue)
-
-**NUEZO** es un lenguaje de programación de propósito general diseñado e implementado como proyecto de la asignatura de **Procesadores de Lenguajes**. Combina características de C++, Java y Python para ofrecer una sintaxis intuitiva y accesible, compilando directamente a **WebAssembly (.wasm)**.
-
-## Autores
-* **Daniel Casquero** (https://github.com/DanielCP444)
-* **Luis Orofino** (https://github.com/luisorofino)
-
-## Características del Lenguaje
-
-NUEZO es un lenguaje tipado que incluye características avanzadas de gestión de memoria y estructuras de datos:
-
-* **Tipos de Datos:**
-    * `znum`: Enteros.
-    * `rnum`: Reales.
-    * `state`: Booleanos (`on`/`off`).
-* **Estructuras de Datos:**
-    * `chain`: Arrays multidimensionales.
-    * `block`: Structs para tipos de datos compuestos.
-    * `dir`: Punteros y gestión de memoria dinámica (`new`, `&`, `_`).
-* **Control de Flujo:**
-    * Condicionales: `if`, `elif`, `else`.
-    * Bucles: `while`, `for`, `for each`.
-* **Funciones:** Soporte para funciones con retorno, funciones `silent` (void) y recursividad.
-* **Punto de Entrada:** La función principal se denomina `engine`.
-
-## Tecnologías Utilizadas
-
-* **Java**: Lenguaje base del compilador.
-* **JFlex**: Generación del analizador léxico (`lexico.l`).
-* **CUP**: Generación del analizador sintáctico (`ConstructorAST.cup`).
-* **WebAssembly (WASM)**: Formato de código binario generado.
-
-## Compilación y Ejecución
-
-El proyecto incluye scripts de bash para facilitar la compilación y prueba de los ejemplos.
-
-Para más información sobre la ejecución, leer [este archivo](https://github.com/luisorofino/NUEZO/blob/main/NUEZO/constructorASTCUP/_LEER_ANTES_DE_EJECUTAR.txt)
+[MIT licence](LICENSE)
